@@ -1,4 +1,7 @@
 #!/bin/sh
+# Rebrand merge window: refuses a commit on main while it's on (see merge-window-check.sh).
+. "$(git rev-parse --show-toplevel)/.githooks/merge-window-check.sh"
+mw_check commit || exit 1
 # Pre-commit hook for earlbear-homebrew.
 #
 # Active via `core.hooksPath = .githooks` (the SessionStart repo-setup-guard and

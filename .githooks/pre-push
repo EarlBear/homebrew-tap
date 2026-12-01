@@ -1,3 +1,12 @@
 #!/bin/sh
+# Rebrand merge window: refuses a push to main while it's on (see merge-window-check.sh).
+# git hands the pushed refs on stdin once, so save them, check that copy, and make the same copy
+# the stdin of everything below, which reads it exactly as before.
+refs=$(mktemp "${TMPDIR:-/tmp}/pre-push.XXXXXX") || exit 1
+cat > "$refs"
+. "$(git rev-parse --show-toplevel)/.githooks/merge-window-check.sh"
+mw_check push < "$refs" || { rm -f "$refs"; exit 1; }
+exec < "$refs"
+rm -f "$refs"
 command -v git-lfs >/dev/null 2>&1 || { printf >&2 "\n%s\n\n" "This repository is configured for Git LFS but 'git-lfs' was not found on your path. If you no longer wish to use Git LFS, remove this hook by deleting the 'pre-push' file in the hooks directory (set by 'core.hookspath'; usually '.git/hooks')."; exit 2; }
 git lfs pre-push "$@"

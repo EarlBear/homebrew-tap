@@ -1,0 +1,5 @@
+#!/bin/sh
+# Refuses a merge commit on main while the rebrand merge window is on (see
+# merge-window-check.sh). git merge runs this hook, not pre-commit.
+. "$(git rev-parse --show-toplevel)/.githooks/merge-window-check.sh"
+mw_check commit || exit 1
