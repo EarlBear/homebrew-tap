@@ -20,9 +20,10 @@
 #
 # How it reads moved files: --no-renames shows a moved or renamed file as the old path deleted and
 # the new path added in full. With rename detection on (git's default), a move shows only a
-# "rename from/to" header and no lines, so a secret first committed under a path .gitleaks.toml
-# allowlists, then moved to an ordinary path, would never be read. The cost: every move rescans
-# the whole file under its new path, so a finding accepted under the old path is found again.
+# "rename from/to" header and only the lines it changed, so a secret first committed under a path
+# .gitleaks.toml allowlists, then moved to an ordinary path, would never be read. The cost: every
+# move rescans the whole file under its new path, so a finding accepted under the old path is
+# found again.
 #
 # What this check can't stop:
 # - On a pull request, GitHub runs the PR's own copy of this file, the Makefile, the workflow,
