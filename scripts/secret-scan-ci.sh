@@ -2,7 +2,8 @@
 # Scan the commits a branch adds for secrets. The GitHub check (.github/workflows/secret-scan.yml)
 # runs this through `make secret-scan-ci`, and so does a person on the Mac.
 #
-# Every EarlBear repo has this same file, byte for byte. Change it in all of them at once.
+# Every EarlBear repo has its own copy of this file, and some copies carry changes of their own.
+# A fix goes into every copy at once, each keeping its own lines.
 #
 # Usage: sh scripts/secret-scan-ci.sh [BASE]
 #   BASE   a commit or branch: scan the commits after it (default origin/main)
@@ -16,6 +17,13 @@
 # and a rule that only looks at certain paths (a path pattern starting with ^) can miss a secret.
 # For such a finding the scan suggests two .gitleaksignore lines, one for each form of the name.
 # git shows no diff at all for a merge of three or more branches, so the scan refuses one.
+#
+# How it reads moved files: --no-renames shows a moved or renamed file as the old path deleted and
+# the new path added in full. With rename detection on (git's default), a move shows only a
+# "rename from/to" header and only the lines it changed, so a secret first committed under a path
+# .gitleaks.toml allowlists, then moved to an ordinary path, would never be read. The cost: every
+# move rescans the whole file under its new path, so a finding accepted under the old path is
+# found again.
 #
 # What this check can't stop:
 # - On a pull request, GitHub runs the PR's own copy of this file, the Makefile, the workflow,
@@ -102,8 +110,11 @@ else
 fi
 
 # gitleaks exits 0 and says "no leaks found" when its own `git log` fails. Run the same `git log`
-# first, so a range this checkout can't read (or a git older than 2.36) stops here.
-if ! git log -1 --format=%H --diff-merges=remerge "$range" -- >/dev/null; then
+# first, so a range this checkout can't read (or a git older than 2.36) stops here. Both runs take
+# their options from log_flags, so the two can't drift apart.
+log_flags='--no-textconv --no-renames --diff-merges=remerge'
+# shellcheck disable=SC2086 # log_flags is split into its options on purpose
+if ! git log -1 --format=%H $log_flags "$range" -- >/dev/null; then
   echo "secret-scan-ci: git cannot list '$range' in this checkout, so nothing would be scanned. Run git fetch, pass a BASE this checkout has, or update git (2.36 or later)." >&2
   exit 2
 fi
@@ -149,7 +160,7 @@ GIT_CONFIG_COUNT=9 \
   GIT_CONFIG_KEY_7=log.abbrevCommit GIT_CONFIG_VALUE_7=false \
   GIT_CONFIG_KEY_8=core.attributesFile GIT_CONFIG_VALUE_8=/dev/null \
   gitleaks git --no-banner --redact --report-format json --report-path "$tmp/report.json" \
-  --log-opts="--no-textconv --diff-merges=remerge $range --" . 2>"$tmp/log"
+  --log-opts="$log_flags $range --" . 2>"$tmp/log"
 status=$?
 cat "$tmp/log" >&2
 
@@ -216,6 +227,12 @@ if [ "$logged_err" = yes ]; then
 fi
 if [ "$status" -ne 0 ]; then
   echo "secret-scan-ci: gitleaks stopped with exit $status (see its log above)" >&2
+  exit 2
+fi
+# A clean scan still writes a report (gitleaks 8.30 writes [] when it finds nothing). No report, or
+# an empty one, means gitleaks did not get as far as writing it, so "no secrets" would be a guess.
+if [ ! -s "$tmp/report.json" ]; then
+  echo "secret-scan-ci: gitleaks exited 0 but wrote no report, so the scan's result is unknown (see its log above)" >&2
   exit 2
 fi
 
