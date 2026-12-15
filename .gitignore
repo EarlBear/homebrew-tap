@@ -19,3 +19,12 @@ cowork-payload/**/wheels/*.whl
 
 # Generated at test runtime from heredoc in cowork-sim-test.sh — not committed
 validation/cowork-sim/.cowork-lib/
+
+# Secrets
+.env.*
+!.env.example
+.env.keys
+*.pem
+*.key
+id_rsa
+id_ed25519

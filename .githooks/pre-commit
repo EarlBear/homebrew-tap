@@ -22,7 +22,7 @@ if ! command -v gitleaks >/dev/null 2>&1; then
     exit 1
 fi
 echo "Scanning staged changes for secrets..."
-if ! gitleaks protect --staged --verbose; then
+if ! gitleaks protect --staged --verbose --redact; then
     echo ""
     echo "ERROR: Secret found in staged changes. Commit blocked."
     echo "If this is a false positive, add it to .gitleaks.toml allowlist."
