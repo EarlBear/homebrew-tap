@@ -19,3 +19,20 @@ cowork-payload/**/wheels/*.whl
 
 # Generated at test runtime from heredoc in cowork-sim-test.sh — not committed
 validation/cowork-sim/.cowork-lib/
+
+# Secrets
+.env.*
+!.env.example
+# Committed on purpose (.claude/plans/homebrew-tap-setup.md): the 1Password template (op:// references
+# only, no values) and the age-encrypted file.
+!.env.tpl
+!.env.enc
+.env.keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+id_ecdsa
+id_dsa
+*.p12
+*.pfx
