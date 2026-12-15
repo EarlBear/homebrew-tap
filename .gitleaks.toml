@@ -5,9 +5,8 @@ useDefault = true
 description = "Supabase anon keys are intentionally public (RLS-protected)"
 regexes = ['''sb_publishable_[A-Za-z0-9_-]+''']
 
-[[allowlists]]
-description = "ebtranscripts planted-secret fixtures/sanitizer (synced from earlbear-clis) hold intentional synthetic secrets that prove the redaction layer. Fake and path-scoped."
-paths = [
-  '''src/ebtranscripts/src/ebtranscripts/fixtures/planted-secrets\.jsonl''',
-  '''src/ebtranscripts/src/ebtranscripts/main\.py''',
-]
+# No path is allowlisted. Until 2026-12-15 the ebtranscripts fixture
+# (fixtures/planted-secrets.jsonl) and main.py were skipped whole. earlbear-clis now builds that
+# fixture at run time from planted-secrets.template.jsonl, and main.py holds no secret-shaped
+# text. Without the two paths, a scan of every commit on every branch here finds nothing. Skipping
+# them only meant a real key pasted into main.py would go unreported, in a public tap.
