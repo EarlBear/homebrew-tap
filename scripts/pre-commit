@@ -22,12 +22,25 @@ if ! command -v gitleaks >/dev/null 2>&1; then
     exit 1
 fi
 echo "Scanning staged changes for secrets..."
-if ! gitleaks protect --staged --verbose --redact; then
+# No --verbose: it prints about 20 characters on each side of a match, and --redact hides
+# only the match, so a second secret close by would show. The redacted JSON report gives
+# the file, line and rule instead.
+gl_report=$(mktemp "${TMPDIR:-/tmp}/gitleaks-report.XXXXXX") || { echo "ERROR: could not make a temporary file. Commit blocked."; exit 1; }
+if ! gitleaks protect --staged --redact --no-banner --report-format json --report-path "$gl_report"; then
+    if command -v jq >/dev/null 2>&1; then
+        echo "Found (the secret and the text around it are not shown):"
+        jq -r '.[] | "  \(.File):\(.StartLine)  rule \(.RuleID)" + (if (.Commit // "") != "" then "  commit \(.Commit[0:8])" else "" end)' "$gl_report" 2>/dev/null
+    else
+        echo "  Install jq to list the file, line and rule: brew install jq"
+    fi
+    rm -f "$gl_report"
+    echo "  To see a finding, open the file at the line shown."
     echo ""
     echo "ERROR: Secret found in staged changes. Commit blocked."
     echo "If this is a false positive, add it to .gitleaks.toml allowlist."
     exit 1
 fi
+rm -f "$gl_report"
 
 # ── 2. Generated-directory guard ──────────────────────────────────────────────
 # src/ is produced by `make sync-sources` and reconciled by the release flow. A

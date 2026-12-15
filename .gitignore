@@ -23,6 +23,10 @@ validation/cowork-sim/.cowork-lib/
 # Secrets
 .env.*
 !.env.example
+# Committed on purpose (.claude/plans/homebrew-tap-setup.md): the 1Password template (op:// references
+# only, no values) and the age-encrypted file.
+!.env.tpl
+!.env.enc
 .env.keys
 *.pem
 *.key
